@@ -241,6 +241,10 @@
         color:var(--gold);
       }
     }
+    .tee-clock{margin:1rem 18px;display:flex;align-items:center;gap:1rem;padding:.8rem;background:#fff8e6;border:1px solid #d5b675;border-radius:14px;color:#101f43}
+    .tee-photo{position:relative;width:100px;height:142px;flex:none;overflow:hidden;border-radius:8px}
+    .tee-photo img{position:absolute;width:320px;max-width:none;height:auto;left:-122px;top:-169px}
+    .tee-clock p{margin:.25rem 0}
 </style>
 </head>
 <body><p id="guest-status" role="status" style="padding:1rem" hidden></p>
@@ -293,6 +297,15 @@
         <path fill="none" stroke="#e5c27a" stroke-width="2.5" vector-effect="non-scaling-stroke" d="M0 27C90 43 180 16 308 16C450 16 622 72 780 12"/>
         <path fill="none" stroke="#e5c27a" stroke-opacity=".5" stroke-width="1" vector-effect="non-scaling-stroke" d="M0 35C90 51 180 24 308 24C450 24 622 80 780 20"/>
       </svg>
+      <section class="tee-clock" aria-label="Klokkeslæt og starttid">
+        <div class="tee-photo"><img src="./rolex-original.jpeg" alt="Rolex-uret på Torrey Pines"></div>
+        <div>
+          <p>Klokken i Danmark <strong id="tee-now"></strong></p>
+          <p><strong id="tee-start">Vælg dit hold for at se din starttid</strong></p>
+          <p id="tee-countdown"></p>
+          <small>Foto fra Torrey Pines · ingen sponsortilknytning</small>
+        </div>
+      </section>
       <section class="start-card" aria-labelledby="start-heading">
         <p>Personlig demo · fiktive deltagere</p>
         <p><a href="?invitation=demo-kompas#my-day">Prøv som Mette</a> · <a href="?invitation=demo-nord#my-day">Prøv som Anna</a> · <a href="?invitation=demo-syd#my-day">Prøv som Jonas</a></p>
@@ -550,6 +563,18 @@
   const timeline = document.querySelector('#program .timeline');
   const myDay = document.getElementById('my-day');
   let rows = [];
+  let teeTimestamp;
+  const teeFormatter = new Intl.DateTimeFormat('da-DK', {
+    timeZone: 'Europe/Copenhagen', hour: '2-digit', minute: '2-digit'
+  });
+  function refreshTeeClock() {
+    document.getElementById('tee-now').textContent = teeFormatter.format(new Date());
+    const remaining = Math.ceil((teeTimestamp - Date.now()) / 60000);
+    document.getElementById('tee-countdown').textContent = !teeTimestamp ? ''
+      : remaining > 0 ? Math.floor(remaining / 60) + ' t ' + remaining % 60 + ' min til start'
+      : 'Demoens starttid er passeret';
+  }
+  setInterval(refreshTeeClock, 1000);
   const mapSummary = document.getElementById('start-map-summary');
   const startingHoleLink = document.getElementById('start-hole-guide');
   const guideList = document.getElementById('hole-guide-list');
@@ -574,6 +599,12 @@
 
   function showStart() {
     const row = rows.find(item => item.label === select.value);
+    const tee = row?.time.match(/(\d{1,2})[.:](\d{2})/);
+    teeTimestamp = tee ? Date.parse('2026-09-24T' + tee[1].padStart(2, '0') + ':' + tee[2] + ':00+02:00') : undefined;
+    document.getElementById('tee-start').textContent = tee
+      ? 'Din starttid kl. ' + tee[1] + '.' + tee[2]
+      : 'Vælg dit hold for at se din starttid';
+    refreshTeeClock();
     result.replaceChildren();
     const hole = Number(row?.hole.match(/\d+/)?.[0]);
     const hasGuide = Number.isInteger(hole) && hole >= 1 && hole <= 18;
