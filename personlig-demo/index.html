@@ -377,8 +377,16 @@
       </section>
       <section id="course-map" class="card event-details course-map">
         <h3>Find dit starthul</h3>
-        <p>Vælg dit hold på forsiden. Dit starthul markeres med guld på oversigten.</p>
-        <svg viewBox="0 0 360 260" role="img" aria-label="Forenklet demooversigt med starthullerne 1, 4, 7, 10, 13 og 16">
+        <p id="start-map-summary" aria-live="polite">Vælg dit hold på forsiden for at se dit starthul.</p>
+        <a href="./baneguide/oversigtskort.png" target="_blank" rel="noopener">
+          <img src="./baneguide/oversigtskort.png" alt="Åbn oversigtskort over Lyngbygaards 18-hulsbane" width="170" height="241" style="display:block;width:min(100%,340px);height:auto;margin:1rem auto">
+        </a>
+        <p><a id="start-hole-guide" class="cta secondary" href="./baneguide/hul-01.jpg" target="_blank" rel="noopener" hidden>Se starthullet i baneguiden</a></p>
+        <details>
+          <summary>Baneguide til 18-hulsbanen</summary>
+          <ol id="hole-guide-list"></ol>
+        </details>
+        <svg hidden viewBox="0 0 360 260" aria-hidden="true">
           <path class="route" d="M45 205C65 140 92 70 155 52C225 32 315 76 302 133C289 188 230 225 163 212C113 202 92 168 117 137C143 105 205 100 238 124C270 147 250 177 218 185"/>
           <g class="hole-marker" data-hole="1" transform="translate(48 205)"><circle r="19"/><text y="1">1</text></g>
           <g class="hole-marker" data-hole="4" transform="translate(91 90)"><circle r="19"/><text y="1">4</text></g>
@@ -388,7 +396,6 @@
           <g class="hole-marker" data-hole="16" transform="translate(117 137)"><circle r="19"/><text y="1">16</text></g>
           <rect x="20" y="20" width="100" height="34" rx="8" fill="#102454"/><text x="70" y="42" fill="#fff" font-size="13" font-weight="800" text-anchor="middle">KLUBHUS</text>
         </svg>
-        <p class="course-map-note"><strong>Demooversigt:</strong> Kortet viser kun princippet. Den endelige app skal bruge Lyngbygaard Golfs godkendte banekort.</p>
       </section>
       <section id="guest-prizes" class="card event-details">
         <h3>Præmier</h3>
@@ -543,6 +550,20 @@
   const timeline = document.querySelector('#program .timeline');
   const myDay = document.getElementById('my-day');
   let rows = [];
+  const mapSummary = document.getElementById('start-map-summary');
+  const startingHoleLink = document.getElementById('start-hole-guide');
+  const guideList = document.getElementById('hole-guide-list');
+  const guidePath = hole => './baneguide/hul-' + String(hole).padStart(2, '0') + '.jpg';
+  for (let hole = 1; hole <= 18; hole++) {
+    const item = document.createElement('li');
+    const link = document.createElement('a');
+    link.href = guidePath(hole);
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.textContent = 'Se hul ' + hole;
+    item.append(link);
+    guideList.append(item);
+  }
   const demoInvitations = new Map([
     ['demo-kompas', 'Mette Storm'],
     ['demo-nord', 'Anna Møller'],
@@ -554,6 +575,16 @@
   function showStart() {
     const row = rows.find(item => item.label === select.value);
     result.replaceChildren();
+    const hole = Number(row?.hole.match(/\d+/)?.[0]);
+    const hasGuide = Number.isInteger(hole) && hole >= 1 && hole <= 18;
+    mapSummary.textContent = row
+      ? [row.label, row.hole, row.time].filter(Boolean).join(' · ')
+      : 'Vælg dit hold på forsiden for at se dit starthul.';
+    startingHoleLink.hidden = !hasGuide;
+    if (hasGuide) {
+      startingHoleLink.href = guidePath(hole);
+      startingHoleLink.textContent = 'Se hul ' + hole + ' i baneguiden';
+    }
     if (!row) {
       myDay.hidden = true;
       document.querySelectorAll('.hole-marker').forEach(marker => marker.classList.remove('selected'));
